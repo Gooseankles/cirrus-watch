@@ -147,7 +147,7 @@ function configuredSources({ diagnostics = null, dcras = [], dcrs = [], componen
 const DATA_QUERY = `union withsource=TableName *
 | where TimeGenerated > ago(${WINDOW_DAYS}d)
 | summarize rows = count(), bytes = sum(_BilledSize), bytes1d = sumif(_BilledSize, TimeGenerated > ago(1d)),
-    last = max(TimeGenerated), days = dcount(bin(TimeGenerated, 1d)) by rid = tolower(_ResourceId), TableName`;
+    ['last'] = max(TimeGenerated), days = dcount(bin(TimeGenerated, 1d)) by rid = tolower(_ResourceId), TableName`;
 
 // The rows of a Logs Query API answer as objects.
 function tableRows(data) {

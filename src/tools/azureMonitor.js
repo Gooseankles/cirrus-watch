@@ -463,7 +463,7 @@ async function readHeartbeats(workspaceIds, customerIds = new Map()) {
   const heartbeats = new Map();
   const checked = new Set();
   const list = workspaceIds.slice(0, MAX_WORKSPACES);
-  const query = `Heartbeat | where TimeGenerated > ago(${HEARTBEAT_DAYS}d) | summarize last = max(TimeGenerated) by rid = tolower(_ResourceId)`;
+  const query = `Heartbeat | where TimeGenerated > ago(${HEARTBEAT_DAYS}d) | summarize ['last'] = max(TimeGenerated) by rid = tolower(_ResourceId)`;
   const failures = await mapLimit(list, CONCURRENCY, async (ws) => {
     const customerId = customerIds.get(low(ws));
     if (!customerId) throw new Error(`no workspace ID (customerId) for ${ws} in Resource Graph`);

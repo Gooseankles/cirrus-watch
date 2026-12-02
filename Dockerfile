@@ -9,7 +9,11 @@ RUN npm ci --omit=dev
 # The image that runs: no npm, npx, corepack or yarn. The app never uses them
 # and their bundled packages were most of what the security scan reported.
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
-RUN apk upgrade --no-cache \
+# A new value makes the build cache run apk upgrade again instead of reusing
+# an old layer with the packages of its day. The image workflow passes the run
+# ID, so each run gets the Alpine fixes out at that time.
+ARG APK_REFRESH=none
+RUN echo "apk refresh: $APK_REFRESH" && apk upgrade --no-cache \
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 

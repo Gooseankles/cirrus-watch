@@ -147,7 +147,20 @@ function errorReason(data) {
       return `${d.code || "error"}${msg}${at}`;
     })
     .join("; ")
-    .slice(0, 400);
+    .slice(0, 400) || innerReason(data);
+}
+
+// The Logs Query API nests its reason instead: error.innererror (SyntaxError, SemanticError) and, under that, the
+// message that names the column or operator (SEM0100 'where' operator: Failed to resolve ...). The deepest message
+// with its code, plus the line and position when given.
+function innerReason(data) {
+  let e = data && data.error && data.error.innererror;
+  let last = null;
+  for (let i = 0; e && typeof e === "object" && i < 10; i++, e = e.innererror) if (e.message || e.code) last = e;
+  if (!last) return "";
+  const at = last.line !== undefined ? ` (line ${last.line}${last.pos !== undefined ? `, char ${last.pos}` : ""})` : "";
+  const msg = last.message && last.message !== last.code ? `: ${last.message}` : "";
+  return `${last.code || "error"}${msg}${at}`.slice(0, 400);
 }
 
 function armGet(url, toolId) {
@@ -291,6 +304,7 @@ async function subscriptionLabel(subscriptionId, toolId) {
 }
 
 module.exports = {
+  errorReason,
   retryDelayMs,
   retryAfterMs,
   retryWaitMs,

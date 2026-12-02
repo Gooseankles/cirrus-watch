@@ -35,3 +35,13 @@ test("no query names a column first or last without brackets", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// union * splits a column whose type differs between tables (_ResourceId_string, _ResourceId_dynamic) and the query
+// fails with a SemanticError in such a workspace; find with typed columns merges them.
+test("the Log Analytics data query reads all tables with find and typed columns, not union *", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "src", "tools", "logAnalytics.js"), "utf8");
+  const q = src.match(/const DATA_QUERY = `([^`]*)`/)[1];
+  assert.match(q, /^find withsource=TableName where /);
+  assert.match(q, /project TimeGenerated:datetime, _ResourceId:string, _BilledSize:real/);
+  assert.doesNotMatch(q, /union\b/);
+});

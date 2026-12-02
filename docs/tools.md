@@ -188,8 +188,9 @@ Per workspace: what is set up to send there (diagnostic settings, data collectio
 [Diagnostic settings](#diagnostic-settings) run in the same tenant (that scan saves the list, so the settings are not
 read twice; run it first, or the setup half shows only data collection rules, App Insights, AKS and flow logs). What
 wrote comes from one query per workspace (up to 50) through the Logs Query API:
-`union withsource=TableName * | where TimeGenerated > ago(7d)` summed per `_ResourceId` and table, with `_BilledSize`
-for the GB. A record with no resource ID (custom logs, some agent tables) is listed under its table. A workspace that
+`find withsource=TableName where TimeGenerated > ago(7d) project TimeGenerated:datetime, _ResourceId:string,
+_BilledSize:real` summed per `_ResourceId` and table, with `_BilledSize` for the GB (`find` with typed columns, not
+`union *`, so a custom table with a column of another type does not break the query). A record with no resource ID (custom logs, some agent tables) is listed under its table. A workspace that
 cannot be read (no Log Analytics Reader, or the query fails) is shown as not read and judged on nothing.
 
 The page has four tabs besides the findings. **Workspaces**: retention, daily cap, Sentinel, how many sources are set

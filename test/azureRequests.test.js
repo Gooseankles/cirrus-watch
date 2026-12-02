@@ -171,3 +171,12 @@ test("a token goes only to Resource Manager or Log Analytics: any other host is 
     assert.equal(calls.length, 0);
   });
 });
+
+test("a Logs Query API error puts its innermost reason first; Resource Graph details still win", () => {
+  const logs = { error: { message: "The request had some invalid properties", code: "BadArgumentError", innererror: { code: "SemanticError", message: "A semantic error occurred.", innererror: { code: "SEM0100", message: "'summarize' operator: Failed to resolve scalar expression named '_ResourceId'", line: 3, pos: 140 } } } };
+  assert.equal(arm.errorReason(logs), "SEM0100: 'summarize' operator: Failed to resolve scalar expression named '_ResourceId' (line 3, char 140)");
+  assert.equal(arm.errorReason({ error: { code: "BadArgumentError", innererror: { code: "SyntaxError" } } }), "SyntaxError");
+  assert.equal(arm.errorReason({ error: { code: "InvalidQuery", details: [{ code: "ParserFailure", message: "bad token", token: "|", line: 1, characterPositionInLine: 4 }], innererror: { code: "x" } } }), 'ParserFailure: bad token at "|" (line 1, char 4)');
+  assert.equal(arm.errorReason({ error: { code: "Nope" } }), "");
+  assert.equal(arm.errorReason("not json"), "");
+});

@@ -144,8 +144,11 @@ function configuredSources({ diagnostics = null, dcras = [], dcrs = [], componen
 
 /* ---------- the data: what really wrote where ---------- */
 
-const DATA_QUERY = `union withsource=TableName *
-| where TimeGenerated > ago(${WINDOW_DAYS}d)
+// find, not union *: when a column has different types in different tables (a custom table with _ResourceId as
+// dynamic, or _BilledSize as long), union * splits it into _ResourceId_string, _ResourceId_dynamic and the query
+// fails with a SemanticError. find with a typed project merges them, the form Microsoft documents for this.
+const DATA_QUERY = `find withsource=TableName where TimeGenerated > ago(${WINDOW_DAYS}d)
+    project TimeGenerated:datetime, _ResourceId:string, _BilledSize:real
 | summarize rows = count(), bytes = sum(_BilledSize), bytes1d = sumif(_BilledSize, TimeGenerated > ago(1d)),
     ['last'] = max(TimeGenerated), days = dcount(bin(TimeGenerated, 1d)) by rid = tolower(_ResourceId), TableName`;
 

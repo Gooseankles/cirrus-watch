@@ -74,6 +74,16 @@ Steps needed when moving past a version. Read this before you change the image t
 - **0.53.4.0: the image is built on Node.js 26.** Running from source needs Node.js 22 or newer; 26 is what is
   tested.
 
+## [0.74.0.3] - 2026-12-02
+
+### Fixed
+
+- The Log Analytics scan's data query could still fail with `400 BadArgumentError` (a SemanticError) in a workspace
+  where a column such as `_ResourceId` or `_BilledSize` has a different type in some table: `union *` splits such a
+  column in two. It now uses `find` with typed columns, which merges them.
+- A failed Logs query now shows Azure's own reason first (the innermost error, which names the column or operator),
+  so a cut-off message still says what went wrong.
+
 ## [0.74.0.2] - 2026-12-02
 
 ### Fixed

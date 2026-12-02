@@ -57,6 +57,7 @@ const TOOL_AREAS = {
   "policy-check": ["platform"],
   "safety-nets": ["platform"],
   "azure-monitor": ["platform"],
+  "log-analytics": ["platform"],
   avd: ["platform"],
   subscriptions: ["platform"],
   quotas: ["platform"],

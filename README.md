@@ -50,6 +50,7 @@ Each tool in a line; [docs/tools.md](docs/tools.md) has what each one checks in 
 | [Vulnerabilities (CVEs)](docs/tools.md#vulnerabilities-cves) | Daily | Known vulnerabilities on machines and container images from Defender for Cloud, ranked by real-world exploitation. |
 | [Safety nets](docs/tools.md#safety-nets) | Daily | Subscriptions with no working budget and key resources with no delete lock. |
 | [Azure Monitor](docs/tools.md#azure-monitor) | Daily | Machines, alert rules, action groups and workspaces that Azure Monitor does not cover or that do not work. |
+| [Log Analytics](docs/tools.md#log-analytics) | Daily | Which resources write to each Log Analytics workspace, what stopped, and log alerts that read empty tables. |
 | [Updates and patching](docs/tools.md#updates-and-patching) | Daily | Machines with pending Critical or Security updates, missing assessments or failed installations. |
 | [Entra tenant settings](docs/tools.md#entra-tenant-settings) | Daily | Tenant settings that let any user register apps, invite guests or create tenants. |
 | [Resource health](docs/tools.md#resource-health) | Hourly | Resources that are down or degraded now, Azure outages and planned maintenance. |

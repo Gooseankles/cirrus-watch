@@ -174,6 +174,51 @@ const Fixes = {
       ],
       url: "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/daily-cap",
     },
+    // --- Log Analytics: sources and alert tables ---
+    "log-source-stopped": {
+      steps: [
+        "The resource sent logs to this workspace earlier in the week and has been quiet since. Check first that the resource still runs and still does work that makes logs.",
+        "Open the resource > Monitoring > Diagnostic settings and check that the setting still exists, still points to this workspace and still has the categories on.",
+        "Check the workspace's daily cap: when the cap is hit, all data stops until the reset hour (Usage and estimated costs > Daily cap).",
+        "For Application Insights or Container insights, check that the app or cluster still has the SDK, connection string or monitoring add-on.",
+      ],
+      url: "https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings",
+    },
+    "log-source-no-data": {
+      steps: [
+        "A diagnostic setting (or App Insights, or Container insights) sends this resource to the workspace, but no rows arrived in 7 days.",
+        "A resource that is idle can have nothing to log. If it is in use, open Diagnostic settings and check that log categories, not only metrics, are turned on.",
+        "Check that Log Analytics Reader (or Reader on the workspace) is granted to the scan, so the scan can read the data.",
+        "If the resource is not needed in the workspace, remove the setting so the list stays honest.",
+      ],
+      url: "https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings",
+    },
+    "log-ingest-spike": {
+      steps: [
+        "The last 24 hours brought much more data from this source than its daily average this week. Ingestion is billed by the GB.",
+        "Run `union withsource=TableName * | where TimeGenerated > ago(1d) | where _ResourceId =~ \"<id>\" | summarize sum(_BilledSize) by TableName` to see which table grew.",
+        "Turn off noisy categories in the diagnostic setting, or drop rows and columns with a workspace transformation.",
+        "Move verbose tables to the Basic or Auxiliary plan if they are only read now and then.",
+      ],
+      url: "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage",
+    },
+    "workspace-no-data": {
+      steps: [
+        "No table in this workspace got a row in 7 days.",
+        "If nothing should send here any more, delete the workspace (it is kept for 14 days in a soft-deleted state).",
+        "If something should send here, check its diagnostic setting, data collection rule or App Insights resource, and the daily cap.",
+      ],
+      url: "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/delete-workspace",
+    },
+    "alert-table-no-data": {
+      steps: [
+        "The log search alert reads a table that got no rows in this workspace in 7 days, so the alert can never fire.",
+        "If the query reads `AzureDiagnostics` but the diagnostic setting writes resource-specific tables (or the reverse), either change the query to the table that has data, or change the setting's destination table.",
+        "In the diagnostic setting, the Destination table option picks Azure diagnostics or Resource specific. Microsoft advises resource-specific tables.",
+        "If the source is gone, disable or delete the alert rule.",
+      ],
+      url: "https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/resource-logs",
+    },
   },
   of(kind) {
     return Object.prototype.hasOwnProperty.call(Fixes.KINDS, kind) ? Fixes.KINDS[kind] : null;

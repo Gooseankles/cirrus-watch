@@ -126,7 +126,7 @@ const kindLabel = (k) => {
   return at < 0 ? "" : appJs.slice(at + key.length, appJs.indexOf('"', at + key.length));
 };
 const fixGuide = "docs/guides/azure-monitor-fixes.md";
-const fixKinds = Object.keys(Fixes.KINDS).filter((k) => /^(monitor|dcr|alert|action-group|workspace)-/.test(k));
+const fixKinds = Object.keys(Fixes.KINDS).filter((k) => /^(monitor|dcr|alert|action-group|workspace|log)-/.test(k));
 const fixDoc = fixKinds
   .map((k) => {
     const fix = Fixes.KINDS[k];

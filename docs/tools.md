@@ -178,6 +178,54 @@ Each finding has a **How to fix** expander with short steps and a Microsoft Lear
 to add the Azure Monitor Agent to one VM, many machines or from the CLI, are in
 [Fixing Azure Monitor findings](guides/azure-monitor-fixes.md).
 
+## Log Analytics
+
+Which resources write to each Log Analytics workspace, what stopped, and log alerts that read empty tables.
+
+Per workspace: what is set up to send there (diagnostic settings, data collection rules, workspace-based Application Insights, AKS Container insights, flow log traffic analytics, activity log exports) next to what really wrote there in the last 7 days. Findings: a resource that wrote steadily and then stopped, one set up to send that sent nothing, a sudden jump in ingestion, a workspace with no data, and a log alert whose query reads a table that gets no data (for example AzureDiagnostics while the diagnostic settings write resource-specific tables, or the reverse).
+
+**How it reads the data.** The setup comes from Resource Graph, and the diagnostic settings from the last
+[Diagnostic settings](#diagnostic-settings) run in the same tenant (that scan saves the list, so the settings are not
+read twice; run it first, or the setup half shows only data collection rules, App Insights, AKS and flow logs). What
+wrote comes from one query per workspace (up to 50) through the Logs Query API:
+`union withsource=TableName * | where TimeGenerated > ago(7d)` summed per `_ResourceId` and table, with `_BilledSize`
+for the GB. A record with no resource ID (custom logs, some agent tables) is listed under its table. A workspace that
+cannot be read (no Log Analytics Reader, or the query fails) is shown as not read and judged on nothing.
+
+The page has four tabs besides the findings. **Workspaces**: retention, daily cap, Sentinel, how many sources are set
+up and how many wrote, GB in 24 hours and 7 days, and the biggest tables; click a workspace to see its sources.
+**Sources**: one row per resource and workspace with how it is set up, the tables it wrote, the destination mode and
+its status: writing, quiet (wrote on one or two days, not lately), stopped, no data, not read, or deleted (the
+resource is gone but its data is still there). **Alert tables**: every enabled log search alert rule with the tables
+its query reads and whether they got data.
+
+**Finding kinds.**
+
+- **Stopped sending logs** (`log-source-stopped`): wrote on at least 3 of the 7 days, nothing for longer than
+  the setting **Flag a resource that stopped sending logs after (hours)** (`LOG_ANALYTICS_SILENT_HOURS`, default 24).
+- **Set up, sent no logs** (`log-source-no-data`): a diagnostic setting with logs on, App Insights or Container
+  insights sends to the workspace, but no record arrived in 7 days. An idle resource can have nothing to log.
+- **Ingestion jump** (`log-ingest-spike`): the last 24 hours at least 3 times the average day before it, and at least
+  **Flag an ingestion jump from (GB a day)** (`LOG_ANALYTICS_SPIKE_GB`, default 1).
+- **Workspace gets no data** (`workspace-no-data`): no table got a row in 7 days.
+- **Alert reads empty table** (`alert-table-no-data`): an enabled log search alert reads a table that got no record
+  in the workspaces it reads (for a rule scoped to a resource, resource group or subscription: from the resources in
+  its scope), so it cannot fire. When the table is AzureDiagnostics and the settings there write resource-specific
+  tables, the finding names those tables; when a resource-specific table is empty and the resources write to
+  AzureDiagnostics, it says to switch the setting's destination table.
+
+**Destination mode.** A diagnostic setting writes either to the shared AzureDiagnostics table (Azure diagnostics) or
+to one table per log category, such as `AZFWNetworkRule` (Resource specific, `logAnalyticsDestinationType:
+Dedicated`). The Sources tab shows the mode the data shows, else the one the setting says; Both when a resource
+writes to both.
+
+**Limits.** VMs, Arc servers and scale sets are listed but not judged: the [Azure Monitor](#azure-monitor) scan checks
+their agent and heartbeat. Flow logs and activity log exports are listed but not judged as sent nothing (their
+records do not carry the resource ID the same way). The table list of an alert query is read from the query text,
+best effort: a saved function's name counts as a table (and shows as no data), and a query that uses `workspace()`,
+`app()` or `resource()` is not checked. Diagnostic settings are known only for the resource types the Diagnostic
+settings scan reads (`DIAGNOSTICS_RESOURCE_TYPES`); other resources appear from their data, as not set up.
+
 ## Updates and patching
 
 Machines with pending Critical or Security updates, missing assessments or failed installations.
@@ -239,6 +287,9 @@ Subscriptions in the Tenant Root Group, with no Owner, or Warned, PastDue or Dis
 Resources and subscriptions whose logs go nowhere, and missing flow logs.
 
 Resources whose logs go nowhere, subscriptions whose activity log is not exported, NSG flow logs (retiring September 2027), VNets with no flow log, Log Analytics workspaces whose default retention is under 90 days.
+
+Each run also saves the settings that send logs to a workspace (`diagnostic-settings/workspaces.json`): the
+[Log Analytics](#log-analytics) scan reads them to show what is set up to send where.
 
 ## Quotas
 

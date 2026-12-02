@@ -23,6 +23,13 @@ What the dashboard stores, where, and for how long. Back-up and restore steps ar
   reads them (`machines[].alert`: `workspace`, `scope`, `none`, or null when not judged), the alert rules, the
   counts the page opens with (`summary`) and where the enabled log alerts look (`alertWorkspaces`: `source` is
   `rules`, `setting` or null, `names` the workspaces). A tenant with the check off gets only `off: true`.
+- **The Log Analytics inventory** (`log-analytics/inventory.json`, with each tenant's scan results, rewritten by
+  every scan): `workspaces` (retention, daily cap, solutions, counts, GB and the biggest tables), `sources` (one row
+  per resource and workspace: how it is set up, tables, GB, last record, mode and status; the 5000 biggest, with
+  `sourcesTotal` and `capped`), `rules` (each enabled log alert with the tables its query reads and whether they got
+  data) and `diagnosticsAt` (when the diagnostic settings it used were saved). The Diagnostic settings scan saves
+  `diagnostic-settings/workspaces.json` for it: each resource and subscription with the settings that send logs to
+  a workspace, and their destination mode.
 - **The certificate inventory** (`certificates/inventory.json`, with each tenant's scan results, rewritten by every
   scan): `certs`, every certificate the last scan saw with where it is used, expiry and state (the In use tab), and
   `gateways`, every running application gateway with its frontends (public IP and DNS name, private IP) and

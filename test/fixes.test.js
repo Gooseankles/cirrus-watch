@@ -26,6 +26,19 @@ test("every Azure Monitor kind has fix steps and a Microsoft Learn link", () => 
   }
 });
 
+const lawSource = fs.readFileSync(path.join(__dirname, "..", "src", "tools", "logAnalytics.js"), "utf8");
+const lawKinds = [...new Set([...lawSource.matchAll(/kind: "([a-z][a-z-]+)"/g)].map((m) => m[1]))];
+
+test("every Log Analytics kind has fix steps and a Microsoft Learn link", () => {
+  assert.deepEqual(lawKinds.sort(), ["alert-table-no-data", "log-ingest-spike", "log-source-no-data", "log-source-stopped", "workspace-no-data"]);
+  for (const kind of lawKinds) {
+    const fix = Fixes.of(kind);
+    assert.ok(fix, `${kind}: no entry in public/fixes.js`);
+    assert.ok(fix.steps.length >= 3 && fix.steps.length <= 6, `${kind}: ${fix.steps.length} steps, want 3 to 6`);
+    assert.match(fix.url, /^https:\/\/learn\.microsoft\.com\/en-us\/[\w/.-]+$/, `${kind}: ${fix.url}`);
+  }
+});
+
 test("every entry is well formed", () => {
   for (const [kind, fix] of Object.entries(Fixes.KINDS)) {
     assert.ok(Array.isArray(fix.steps) && fix.steps.length, kind);

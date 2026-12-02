@@ -23,3 +23,15 @@ test("no query names a column inside distinct (distinct x = f(y) is a parser fai
   }
   assert.deepEqual(bad, []);
 });
+
+// first and last are reserved in KQL: `summarize last = max(TimeGenerated)` is a syntax error (400 BadArgumentError
+// from the Logs Query API). Bracket the name, ['last'], and the column is still called last.
+test("no query names a column first or last without brackets", () => {
+  const bad = [];
+  for (const file of sources(path.join(__dirname, "..", "src"))) {
+    fs.readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+      if (/(^|[\s,(])(first|last)\s*=\s*(max|min|arg_max|arg_min|any|take_any|count|sum|avg|dcount)\(/.test(line)) bad.push(`${path.relative(path.join(__dirname, ".."), file)}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(bad, []);
+});

@@ -74,6 +74,14 @@ Steps needed when moving past a version. Read this before you change the image t
 - **0.53.4.0: the image is built on Node.js 26.** Running from source needs Node.js 22 or newer; 26 is what is
   tested.
 
+## [0.74.0.2] - 2026-12-02
+
+### Fixed
+
+- The Log Analytics scan's data query, and the Azure Monitor scan's heartbeat query, failed on every workspace with
+  `400 BadArgumentError`: they named a column `last`, a reserved word in KQL. The name is now bracketed (`['last']`).
+  A test catches a bare `first` or `last` column name in any scan's query.
+
 ## [0.74.0.1] - 2026-12-02
 
 ### Fixed

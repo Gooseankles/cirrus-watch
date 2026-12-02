@@ -74,6 +74,25 @@ Steps needed when moving past a version. Read this before you change the image t
 - **0.53.4.0: the image is built on Node.js 26.** Running from source needs Node.js 22 or newer; 26 is what is
   tested.
 
+## [0.74.0.0] - 2026-12-02
+
+### Added
+
+- **Log Analytics** scan (`log-analytics`, daily at 05:10): which resources write to each Log Analytics workspace,
+  next to what is set up to send there (diagnostic settings, data collection rules, App Insights, Container
+  insights, traffic analytics, activity log exports). Tabs for workspaces, sources and alert tables. Findings: a
+  source that stopped sending, one set up that sent nothing, an ingestion jump, a workspace with no data, and a log
+  alert that reads a table with no data, which catches the AzureDiagnostics against resource-specific tables
+  mix-up both ways. Covers all resource types, not only machines. Settings `LOG_ANALYTICS_SILENT_HOURS` and
+  `LOG_ANALYTICS_SPIKE_GB`. Needs Reader, and Log Analytics Reader on the workspaces where Reader is refused for
+  the data query.
+- How to fix steps for the five new finding kinds.
+
+### Changed
+
+- The Diagnostic settings scan saves the settings that send logs to a workspace (with their destination mode) for
+  the Log Analytics scan.
+
 ## [0.73.0.1] - 2026-11-26
 
 ### Changed

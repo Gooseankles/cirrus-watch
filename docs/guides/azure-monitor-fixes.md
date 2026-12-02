@@ -213,4 +213,58 @@ Finding kind `workspace-near-quota`.
 4. The cap is a safety net against surprise costs; Microsoft advises not to hit it regularly.
 
 Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/logs/daily-cap>
+
+### Stopped sending logs
+
+Finding kind `log-source-stopped`.
+
+1. The resource sent logs to this workspace earlier in the week and has been quiet since. Check first that the resource still runs and still does work that makes logs.
+2. Open the resource > Monitoring > Diagnostic settings and check that the setting still exists, still points to this workspace and still has the categories on.
+3. Check the workspace's daily cap: when the cap is hit, all data stops until the reset hour (Usage and estimated costs > Daily cap).
+4. For Application Insights or Container insights, check that the app or cluster still has the SDK, connection string or monitoring add-on.
+
+Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings>
+
+### Set up, sent no logs
+
+Finding kind `log-source-no-data`.
+
+1. A diagnostic setting (or App Insights, or Container insights) sends this resource to the workspace, but no rows arrived in 7 days.
+2. A resource that is idle can have nothing to log. If it is in use, open Diagnostic settings and check that log categories, not only metrics, are turned on.
+3. Check that Log Analytics Reader (or Reader on the workspace) is granted to the scan, so the scan can read the data.
+4. If the resource is not needed in the workspace, remove the setting so the list stays honest.
+
+Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings>
+
+### Ingestion jump
+
+Finding kind `log-ingest-spike`.
+
+1. The last 24 hours brought much more data from this source than its daily average this week. Ingestion is billed by the GB.
+2. Run `union withsource=TableName * | where TimeGenerated > ago(1d) | where _ResourceId =~ "<id>" | summarize sum(_BilledSize) by TableName` to see which table grew.
+3. Turn off noisy categories in the diagnostic setting, or drop rows and columns with a workspace transformation.
+4. Move verbose tables to the Basic or Auxiliary plan if they are only read now and then.
+
+Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/logs/analyze-usage>
+
+### Workspace gets no data
+
+Finding kind `workspace-no-data`.
+
+1. No table in this workspace got a row in 7 days.
+2. If nothing should send here any more, delete the workspace (it is kept for 14 days in a soft-deleted state).
+3. If something should send here, check its diagnostic setting, data collection rule or App Insights resource, and the daily cap.
+
+Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/logs/delete-workspace>
+
+### Alert reads empty table
+
+Finding kind `alert-table-no-data`.
+
+1. The log search alert reads a table that got no rows in this workspace in 7 days, so the alert can never fire.
+2. If the query reads `AzureDiagnostics` but the diagnostic setting writes resource-specific tables (or the reverse), either change the query to the table that has data, or change the setting's destination table.
+3. In the diagnostic setting, the Destination table option picks Azure diagnostics or Resource specific. Microsoft advises resource-specific tables.
+4. If the source is gone, disable or delete the alert rule.
+
+Microsoft Learn: <https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/resource-logs>
 <!-- fixes:end -->

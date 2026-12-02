@@ -5,8 +5,10 @@
 // only). Flow logs: NSG flow logs (retiring), flow logs whose storage account
 // was deleted, and VNets with no flow log at all. Log Analytics workspaces
 // that keep logs under 90 days. Key Vaults are left to the Key Vault scan.
-// Reader is enough.
+// Reader is enough. Every setting that sends logs to a workspace is also saved (diagnostic-settings/workspaces.json)
+// for the Log Analytics scan, which shows per workspace what sends to it.
 const settings = require("../settings");
+const store = require("../findingsStore");
 const { resourceGraphQuery, armGet, subscriptionIdsToScan } = require("../armClient");
 const { mapLimit, runChecks, itemErrors, scanError } = require("./util");
 
@@ -15,6 +17,15 @@ const CONCURRENCY = 8;
 const MAX_RESOURCES = 1500;
 const API = "api-version=2021-05-01-preview";
 const MIN_RETENTION_DAYS = 90;
+const WORKSPACES_KEY = "diagnostic-settings/workspaces.json";
+
+// The settings of one resource or subscription that send logs to a workspace, as the Log Analytics scan reads them:
+// [{ name, workspaceId, mode ("Dedicated" = resource-specific tables, else AzureDiagnostics), logs: true }].
+function workspaceSettings(list) {
+  return list
+    .filter((s) => (s.properties || {}).workspaceId && enabledLogs(s).length)
+    .map((s) => ({ name: s.name, workspaceId: s.properties.workspaceId, mode: s.properties.logAnalyticsDestinationType || null, logs: true }));
+}
 
 const DEFAULT_TYPES = [
   "microsoft.containerservice/managedclusters",
@@ -99,7 +110,7 @@ function judgeSettings(list, dest) {
   return null;
 }
 
-async function resourceFindings(dest) {
+async function resourceFindings(dest, saved = { resources: [] }) {
   const types = resourceTypes();
   if (!types.length) return [];
   const rows = await resourceGraphQuery(
@@ -114,6 +125,8 @@ async function resourceFindings(dest) {
   const failures = await mapLimit(checked, CONCURRENCY, async (r) => {
     const data = await armGet(`https://management.azure.com${settingsTarget(r)}/providers/Microsoft.Insights/diagnosticSettings?${API}`, TOOL_ID);
     const list = data.value || [];
+    const ws = workspaceSettings(list);
+    if (ws.length) saved.resources.push({ id: r.id, type: r.type, settings: ws });
     if (list.length) {
       const bad = judgeSettings(list, dest);
       if (bad) findings.push({ kind: bad.kind, id: `${r.id}#diagnostics`, name: r.name, resourceGroup: r.resourceGroup, subscriptionId: r.subscriptionId, detail: `${r.type.split("/").slice(1).join("/")}: ${bad.detail}` });
@@ -132,12 +145,14 @@ async function resourceFindings(dest) {
   return [...findings, ...itemErrors(TOOL_ID, "resources", "resources", failures, checked.length)];
 }
 
-async function activityLogFindings(dest) {
+async function activityLogFindings(dest, saved = { activityLog: [] }) {
   const subs = await subscriptionIdsToScan(TOOL_ID);
   const findings = [];
   const failures = await mapLimit(subs, CONCURRENCY, async (sub) => {
     const data = await armGet(`https://management.azure.com/subscriptions/${sub}/providers/Microsoft.Insights/diagnosticSettings?${API}`, TOOL_ID);
     const list = data.value || [];
+    const ws = workspaceSettings(list);
+    if (ws.length) saved.activityLog.push({ subscriptionId: sub, settings: ws });
     if (list.length) {
       const bad = judgeSettings(list, dest);
       if (bad) findings.push({ kind: bad.kind === "diagnostic-no-logs" ? "activity-log-not-exported" : bad.kind, id: `/subscriptions/${sub}#activity-log`, name: "Activity log", subscriptionId: sub, detail: `Activity log: ${bad.detail}` });
@@ -255,7 +270,10 @@ async function run() {
     destError = err;
     return { ids: new Set(), subs: new Set() }; // nothing judged as deleted
   });
-  const findings = await runChecks(TOOL_ID, { Resources: () => resourceFindings(dest), "Activity log": () => activityLogFindings(dest), "Flow logs": () => flowLogFindings(dest), "Workspace retention": retentionFindings });
+  const saved = { resources: [], activityLog: [] };
+  const findings = await runChecks(TOOL_ID, { Resources: () => resourceFindings(dest, saved), "Activity log": () => activityLogFindings(dest, saved), "Flow logs": () => flowLogFindings(dest), "Workspace retention": retentionFindings });
+  // For the Log Analytics scan; a failed save must not fail this scan.
+  await store.putDoc(WORKSPACES_KEY, { updatedAt: new Date().toISOString(), ...saved }).catch((err) => console.warn(`[${TOOL_ID}] could not save the workspace list: ${err.message}`));
   if (destError) findings.push(scanError(TOOL_ID, "destinations", "Deleted destinations not checked", String(destError.message || destError).slice(0, 300)));
   return findings;
 }
@@ -266,5 +284,5 @@ module.exports = {
   schedule: "30 4 * * *", // daily at 04:30
   run,
   DEFAULT_TYPES,
-  _test: { judgeSettings, missingDestinations, judgeFlowLogs, judgeRetention },
+  _test: { judgeSettings, missingDestinations, judgeFlowLogs, judgeRetention, workspaceSettings },
 };

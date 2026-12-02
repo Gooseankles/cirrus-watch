@@ -68,6 +68,7 @@ const NEEDS = {
   defender: { azure: READER },
   vulnerabilities: { azure: READER },
   "safety-nets": { azure: READER },
+  "log-analytics": { azure: ["Reader", "Log Analytics Reader on the workspaces, if Reader alone cannot query them (the data query per workspace)"] },
   "azure-monitor": { azure: ["Reader", "Log Analytics Reader on the workspaces, if Reader alone cannot query them (heartbeat check)"] },
   updates: { azure: READER },
   "tenant-settings": { graph: ["Policy.Read.All"] },

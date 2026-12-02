@@ -74,6 +74,14 @@ Steps needed when moving past a version. Read this before you change the image t
 - **0.53.4.0: the image is built on Node.js 26.** Running from source needs Node.js 22 or newer; 26 is what is
   tested.
 
+## [0.74.0.1] - 2026-12-02
+
+### Fixed
+
+- The image build ran `apk upgrade` from the build cache, so the 0.74.0.0 image kept Alpine packages with known
+  fixes (busybox, OpenSSL) and the security scan stopped it. The image workflow now makes that step run again on
+  each build.
+
 ## [0.74.0.0] - 2026-12-02
 
 ### Added

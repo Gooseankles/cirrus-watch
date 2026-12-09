@@ -1,14 +1,14 @@
 # Node 26 is LTS until April 2029 (Node 24 until April 2028). Pinned by digest so
 # a build uses exactly the image that was scanned before; Dependabot moves the
 # digest (both lines) each week when a new 26-alpine image is out.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS deps
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 # The image that runs: no npm, npx, corepack or yarn. The app never uses them
 # and their bundled packages were most of what the security scan reported.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 # A new value makes the build cache run apk upgrade again instead of reusing
 # an old layer with the packages of its day. The image workflow passes the run
 # ID, so each run gets the Alpine fixes out at that time.

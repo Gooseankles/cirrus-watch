@@ -194,8 +194,10 @@ blocked, the pages show the last kept copy. `RELEASE_FEEDS = off` makes neither 
   secret) a job in the GitHub environment `stable` signs in with `azure/login` (OIDC, as that app's deploy identity)
   and runs `az webapp restart`. App Service pulls the image again on every restart. The site's publishing password
   is never used.
-- `docker.yml` also runs every Tuesday so the image gets new base-image fixes; the Node base image is pinned by
-  digest and Dependabot moves it.
+- An hourly `docker.yml` check looks for a successful release of the exact `main` commit. If a bot merge skipped
+  the push trigger or the release failed, the normal build runs. The Tuesday rebuild always runs to pick up Alpine
+  fixes. Dependabot updates the pinned Node base image. After promotion, the workflow checks that `stable` points
+  to the verified digest before any app restarts.
 - The pushed image carries an SBOM and SLSA provenance as attestations (`sbom: true`, `provenance: mode=max`);
   `docker buildx imagetools inspect trozity/azure-ops-dashboard:<version> --format '{{ json .SBOM }}'` shows the SBOM.
 - Every action in the workflows is pinned to a full commit SHA with its version as a comment (`# v7.0.1`);

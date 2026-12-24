@@ -74,6 +74,18 @@ Steps needed when moving past a version. Read this before you change the image t
 - **0.53.4.0: the image is built on Node.js 26.** Running from source needs Node.js 22 or newer; 26 is what is
   tested.
 
+## [0.74.0.4] - 2026-12-24
+
+### Security
+
+- Ship Node.js 26.15.1 with the JSON parsing fix, Axios 1.22.0 with the URL handling fix and MSAL Node 7.2.5.
+  Pull the updated image and recreate the container, or restart App Service after updating its image.
+
+### Fixed
+
+- Check hourly for a missing release after automated merges. Verify the `stable` digest after promotion
+  before restarting any configured apps.
+
 ## [0.74.0.3] - 2026-12-02
 
 ### Fixed

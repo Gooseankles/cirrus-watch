@@ -61,6 +61,11 @@ jobs:
           fi
 
           docker buildx imagetools create -t "$IMAGE:stable" "$IMAGE@$new"
+          actual=$(digest stable)
+          if [[ "$actual" != "$new" ]]; then
+            echo "::error::Expected stable at $new, got $actual. Stopping before any restarts."
+            exit 1
+          fi
 
           {
             echo "### stable -> \`$SOURCE\`"

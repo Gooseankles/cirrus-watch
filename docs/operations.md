@@ -132,8 +132,12 @@ failed request's error names it and Microsoft's `request-id`; give both to Micro
 
 ## Keep the image up to date
 
-Builds of `main` get new Alpine and Node.js fixes every week, are scanned with Trivy before they are pushed and are
-signed with cosign. Follow `stable` with `continuous_deployment`, or move your version tag along with the changelog.
+An hourly check catches missing releases after automated merges. The Tuesday rebuild picks up Alpine fixes.
+Each release goes through tests, Trivy and cosign signing. Promotion to `stable` remains manual and checks the
+published digest before restarting any configured sites. Follow `stable` with `continuous_deployment`, or move
+your version tag along with the changelog. For Docker, pull the new image and recreate the container with the same
+data volume. Restarting an existing Docker container keeps its old image.
+
 To have Promote to stable restart an app, put its `terraform output -json stable_deployment` in the repo's
 `STABLE_DEPLOYMENTS` Actions variable (a JSON list; see the module README, Continuous deployment). How the repository
 keeps its own dependencies up to date is in [CONTRIBUTING.md](../CONTRIBUTING.md#how-the-repository-stays-up-to-date).

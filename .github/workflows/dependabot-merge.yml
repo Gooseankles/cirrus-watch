@@ -3,8 +3,8 @@ name: Dependabot auto-merge
 # Patch updates from Dependabot merge by themselves once the image build and
 # the Trivy gate pass (main requires the build-and-push check). Minor and major
 # updates, and anything else, wait for a person. A merge made here does not
-# start a new image build on its own; the weekly Tuesday rebuild in docker.yml
-# picks it up, and promoting to stable stays a hand step.
+# start a new image build on its own. The hourly check in docker.yml picks
+# it up. Promoting to stable stays a manual step.
 on:
   pull_request:
     branches: [main]

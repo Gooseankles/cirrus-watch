@@ -95,8 +95,10 @@ pages (the content security policy blocks them).
   cannot. Dependabot (github-actions) updates the SHA and the comment together. To add an action, look up the SHA of
   the release tag with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (for an annotated tag, its `object.sha` is a
   tag object: follow it with `gh api repos/<owner>/<repo>/git/tags/<sha>`).
-- **Weekly rebuild**: `docker.yml` also runs on Tuesdays, so the image picks up new Alpine and Node fixes and the
-  merged updates, and the Trivy gate sees new CVEs. Promoting to `stable` stays a hand step.
+- **Release checks** run hourly because a merge by the Actions token can skip the push trigger. If the current
+  `main` commit has no successful release run, `docker.yml` runs the tests, scan, publish and signing steps.
+  Pull request checks never count as releases. Tuesdays still get a full rebuild for Alpine fixes and new advisories.
+  Promotion to `stable` stays manual.
 - **Signed images**: every image `docker.yml` pushes is signed by digest with cosign, keyless (the job's
   `id-token: write` lets GitHub's OIDC token stand in for a signing key; nothing to store or rotate). The step then
   checks that every pushed tag names the signed digest. **Promote to stable** (`promote-stable.yml`, run by hand)

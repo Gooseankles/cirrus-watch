@@ -6,12 +6,17 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
-  # Weekly rebuild: takes Alpine and Node patches and the Dependabot updates
-  # merged on Monday, and runs the Trivy gate against new CVEs. A failed
-  # rebuild pushes nothing and shows as a failed run.
+  # Check for missing releases hourly. Always rebuild on Tuesday for Alpine fixes.
   schedule:
+    - cron: "17 * * * *"
     - cron: "0 4 * * 2"
   workflow_dispatch:
+
+# A scheduled check must wait for an in-flight push to finish signing.
+# Independent PRs and tag builds keep their own runs.
+concurrency:
+  group: docker-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
 
 env:
   DOCKERHUB_USERNAME: trozity
@@ -24,8 +29,36 @@ permissions:
   contents: read
 
 jobs:
+  # A merge made by GITHUB_TOKEN can leave main without a push run. Only
+  # consider this workflow's successful releases of the exact main commit.
+  # PR builds never publish. Failures leave the next hourly check free to retry.
+  plan:
+    name: Check release status
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      current: ${{ steps.release.outputs.current }}
+    steps:
+      - id: release
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$SCHEDULE" != "17 * * * *" ]]; then
+            exit 0
+          fi
+          current=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/docker.yml/runs" \
+            -f branch=main -f head_sha="$GITHUB_SHA" -f status=success \
+            --jq 'any(.workflow_runs[]; .event == "push" or .event == "workflow_dispatch" or .event == "schedule")')
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "A successful main release already exists for $GITHUB_SHA: $current"
+
   # The unit tests (node:test, no Azure) must pass before an image is built.
   test:
+    needs: plan
+    if: needs.plan.outputs.current != 'true'
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
